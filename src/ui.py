@@ -1,143 +1,128 @@
 import tkinter as tk
 from tkinter import ttk
-from pathlib import Path
-
-from simulator import SecuritySimulator
-from state_engine import StateEngine
-from persona_ai import PersonaEngine
-from watcher import LogWatcher
+from datetime import datetime
 
 
-STATE_COLORS = {
-    "CALM": "#2e7d32",
-    "ALERT": "#ed6c02",
-    "OVERPROTECTIVE": "#c62828",
-}
-
-STATE_EMOTICONS = {
-    "CALM": "( ^_^ )",
-    "ALERT": "( O_O; )",
-    "OVERPROTECTIVE": "( >_< )🔪🛡️",
-}
-
-
-class SecurityAssistantApp:
-    def __init__(self, root: tk.Tk) -> None:
+class YanderePopupUI:
+    def __init__(self, root: tk.Tk, state_engine, persona_ai):
         self.root = root
-        self.root.title("Yandere Security Assistant - MVP")
-        self.root.geometry("640x480")
+        self.engine = state_engine
+        self.persona = persona_ai
+
+        self.root.title("Yandere Security Assistant")
+        self.root.geometry("420x250")
         self.root.resizable(False, False)
+        self.root.attributes("-topmost", True)  # Selalu muncul di atas jendela lain
 
-        self.simulator = SecuritySimulator()
-        self.engine = StateEngine(cooldown_seconds=0.5)
-        self.persona = PersonaEngine()
-        self.watcher = LogWatcher()
+        # Posisikan di pojok kanan bawah layar
+        self._position_bottom_right()
 
-        self._build_ui()
+        # Jika user klik tombol X pada jendela, sembunyikan saja (jangan matikan daemon)
+        self.root.protocol("WM_DELETE_WINDOW", self.hide_popup)
 
-    def _build_ui(self) -> None:
-        main_frame = ttk.Frame(self.root, padding=16)
-        main_frame.pack(fill=tk.BOTH, expand=True)
+        self._build_widgets()
 
-        # Header & Character Card
-        self.status_label = tk.Label(
-            main_frame,
-            text="STATE: CALM | SCORE: 10/100",
-            font=("Segoe UI", 12, "bold"),
+        # Mulai dalam kondisi tersembunyi di background
+        self.hide_popup()
+
+    def _position_bottom_right(self):
+        self.root.update_idletasks()
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        x = screen_w - 440
+        y = screen_h - 310
+        self.root.geometry(f"420x250+{x}+{y}")
+
+    def _build_widgets(self):
+        # Banner status atas
+        self.banner = tk.Label(
+            self.root,
+            text="STATE: CALM | SCORE: 0/100",
+            font=("Sans", 10, "bold"),
             fg="white",
-            bg=STATE_COLORS["CALM"],
-            pady=8,
+            bg="#2e7d32",
+            pady=6,
         )
-        self.status_label.pack(fill=tk.X)
+        self.banner.pack(fill="x")
 
-        self.avatar_label = tk.Label(
-            main_frame,
-            text=STATE_EMOTICONS["CALM"],
-            font=("Consolas", 28, "bold"),
-            pady=16,
+        # Ekspresi karakter
+        self.face_label = tk.Label(
+            self.root,
+            text="(  ^_^  )",
+            font=("Monospace", 20, "bold"),
+            pady=6,
         )
-        self.avatar_label.pack()
+        self.face_label.pack()
 
-        self.score_bar = ttk.Progressbar(main_frame, maximum=100, value=10)
-        self.score_bar.pack(fill=tk.X, pady=(0, 12))
+        # Progress bar ancaman
+        self.progress = ttk.Progressbar(
+            self.root, orient="horizontal", length=380, mode="determinate", maximum=100
+        )
+        self.progress.pack(pady=4)
 
-        # Dialogue Box
-        dialogue_frame = ttk.LabelFrame(main_frame, text="Assistant Dialogue", padding=10)
-        dialogue_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 12))
-
+        # Kotak dialog peringatan
         self.dialogue_text = tk.Text(
-            dialogue_frame, height=6, wrap=tk.WORD, font=("Segoe UI", 10), state=tk.DISABLED
+            self.root, height=4, width=48, wrap="word", font=("Sans", 9), state="disabled"
         )
-        self.dialogue_text.pack(fill=tk.BOTH, expand=True)
-        self._set_dialogue("System initialized. Watching over your workstation~")
+        self.dialogue_text.pack(padx=12, pady=6)
 
-        # Control Buttons
-        btn_frame = ttk.Frame(main_frame)
-        btn_frame.pack(fill=tk.X)
+        # Tombol aksi
+        btn_frame = tk.Frame(self.root)
+        btn_frame.pack(fill="x", padx=12, pady=4)
 
-        ttk.Button(
-            btn_frame,
-            text="Simulate Random Event",
-            command=self.trigger_random_event,
-        ).pack(side=tk.LEFT, padx=(0, 6))
-
-        ttk.Button(
-            btn_frame,
-            text="Replay Sample Log",
-            command=self.replay_sample_log,
-        ).pack(side=tk.LEFT, padx=(0, 6))
-
-        ttk.Button(
+        tk.Button(
             btn_frame,
             text="Reassure / Calm Down",
-            command=self.calm_assistant,
-        ).pack(side=tk.RIGHT)
+            command=self.on_reassure,
+            bg="#e0e0e0",
+        ).pack(side="left")
 
-    def _set_dialogue(self, message: str) -> None:
-        self.dialogue_text.config(state=tk.NORMAL)
+        tk.Button(
+            btn_frame,
+            text="Hide to Background",
+            command=self.hide_popup,
+        ).pack(side="right")
+
+    def show_alert(self, event, message: str):
+        """Perbarui tampilan pop-up dan munculkan ke layar."""
+        state = self.engine.state
+        score = self.engine.score
+
+        colors = {
+            "CALM": ("#2e7d32", "(  ^_^  )"),
+            "ALERT": ("#ed6c02", "(  Ò_Ó  )"),
+            "OVERPROTECTIVE": ("#c62828", "(  >_<  )🔪🛡️"),
+        }
+        bg_color, face = colors.get(state, ("#2e7d32", "(  ^_^  )"))
+
+        self.banner.config(text=f"STATE: {state} | SCORE: {score}/100", bg=bg_color)
+        self.face_label.config(text=face)
+        self.progress["value"] = score
+
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        full_msg = f"[{timestamp}] {message}"
+
+        self.dialogue_text.config(state="normal")
         self.dialogue_text.delete("1.0", tk.END)
-        self.dialogue_text.insert(tk.END, message)
-        self.dialogue_text.config(state=tk.DISABLED)
+        self.dialogue_text.insert(tk.END, full_msg)
+        self.dialogue_text.config(state="disabled")
 
-    def _refresh_view(self, state: str, score: int, dialogue: str) -> None:
-        self.status_label.config(
-            text=f"STATE: {state} | SCORE: {score}/100",
-            bg=STATE_COLORS.get(state, "#333333"),
-        )
-        self.avatar_label.config(text=STATE_EMOTICONS.get(state, "( ^_^ )"))
-        self.score_bar["value"] = score
-        self._set_dialogue(dialogue)
+        # Munculkan jendela jika sebelumnya tersembunyi
+        if self.root.state() == "withdrawn":
+            self._position_bottom_right()
+            self.root.deiconify()
+            self.root.lift()
 
-    def trigger_random_event(self) -> None:
-        event = self.simulator.get_random_event()
-        result = self.engine.process_event(event, bypass_cooldown=True)
-        reply = self.persona.generate_response(result["state"], result["score"], event)
-        self._refresh_view(result["state"], result["score"], f"[{event.timestamp}] {reply}")
+    def hide_popup(self):
+        """Sembunyikan jendela ke background tanpa menghentikan proses pemantauan."""
+        self.root.withdraw()
 
-    def replay_sample_log(self) -> None:
-        log_path = Path(__file__).resolve().parent.parent / "data" / "sample_auth.log"
-        events = self.watcher.parse_log_file(log_path)
-        if not events:
-            self._set_dialogue("No sample log events found in data/sample_auth.log.")
-            return
-        last_result = None
-        last_event = events[-1]
-        for ev in events:
-            last_result = self.engine.process_event(ev, bypass_cooldown=True)
-        if last_result:
-            reply = self.persona.generate_response(
-                last_result["state"], last_result["score"], last_event
-            )
-            self._refresh_view(
-                last_result["state"],
-                last_result["score"],
-                f"Parsed {len(events)} events from sample_auth.log.\n\n{reply}",
-            )
-
-    def calm_assistant(self) -> None:
-        result = self.engine.calm_down(25)
-        self._refresh_view(
-            result["state"],
-            result["score"],
-            "Hmph... okay, I verified the firewall rules. I'll calm down a little.",
-        )
+    def on_reassure(self):
+        """Turunkan skor ancaman saat user sudah mengecek keadaan, lalu sembunyikan."""
+        self.engine.calm_down(25)
+        if self.engine.state == "CALM":
+            self.hide_popup()
+        else:
+            # Jika masih ALERT, perbarui skor di layar saja
+            self.banner.config(text=f"STATE: {self.engine.state} | SCORE: {self.engine.score}/100")
+            self.progress["value"] = self.engine.score

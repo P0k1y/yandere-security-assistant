@@ -1,32 +1,54 @@
+<div align="center">
+
 # 🛡️ Yandere Security Assistant
 
-> **An interactive Python security monitoring assistant featuring simulated security event logs, dynamic threat scoring, and a protective character persona.**
+**An interactive Python security monitoring simulator with dynamic threat scoring, log parsing, and a protective character persona.**
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![UI](https://img.shields.io/badge/UI-Tkinter%20%2B%20Pillow-4B8BBE?style=flat-square)](https://docs.python.org/3/library/tkinter.html)
+[![Tests](https://img.shields.io/badge/Tests-unittest-2E7D32?style=flat-square)](tests/test_state_engine.py)
+[![Ethics](https://img.shields.io/badge/Design-Ethical%20%26%20Offline--Ready-c62828?style=flat-square)](#security--ethical-design)
+
+[Problem & Solution](#problem--solution) • [Directory Guide & Workflow](#directory-guide--workflow) • [Architecture](#architecture) • [Troubleshooting](#troubleshooting) • [Getting Started](#getting-started)
+
+</div>
 
 ---
 
-## 📌 Problem & Background
+## Problem & Solution
 
-Conventional system logs and security alerts are often dry, monotonous lines of text that are easy to overlook. At the same time, building a security monitoring tool requires an **ethical and privacy-respecting approach**—focusing on system security indicators (such as repeated failed logins or port scanning) rather than spying on personal user activity.
+### 1. Problem: Dry Logs vs. Invasive Monitoring
+* **Alert Fatigue from Plain Logs:** Standard authentication and firewall logs (e.g., `sshd` failed attempts or port scan entries) are dense lines of text that users easily ignore until an incident escalates.
+* **Privacy & Ethics Boundaries:** Many desktop monitoring concepts cross ethical lines by capturing keystrokes, screens, or personal user behavior instead of focusing on defensive system indicators.
+* **Fragile API-Only Assistants:** Security tools that rely strictly on external cloud LLM APIs break when offline or when no API key is configured.
 
-## 💡 Solution
-
-**Yandere Security Assistant** bridges cybersecurity fundamentals with engaging, persona-driven feedback through a modular architecture:
-
-1. **Event Watcher & Simulator (`watcher.py` / `simulator.py`):** Reads or simulates security events (such as brute-force login attempts, configuration file changes, and port scans).
-2. **Alert State Engine (`state_engine.py`):** Dynamically calculates a threat score (`0–100`) with cooldown handling and maps character states across three levels:
-   - 🟢 **Calm (`0–30`):** System operating normally with no active threats.
-   - 🟡 **Alert (`31–70`):** Suspicious activity or anomalous access attempts detected.
-   - 🔴 **Overprotective (`71–100`):** Repeated threats detected; the character delivers firm warnings alongside defensive recommendations.
-3. **Persona AI Engine (`persona_ai.py`):** Generates responses in an overprotective yandere security-assistant style, backed by a rule-based fallback so it still works offline or without an API key.
-4. **Desktop UI (`ui.py`):** Displays character expressions, the threat score meter, event summaries, and actionable mitigation steps.
+### 2. Solution: Modular, Ethical, Persona-Driven Defense
+* **Actionable Character Feedback (`state_engine.py` + `persona_ai.py`):** Converts security events into a dynamic `0–100` threat score with three clear escalation states (`CALM`, `ALERT`, `OVERPROTECTIVE`) paired with concrete defensive recommendations (e.g., enabling `fail2ban`, enforcing SSH keys, or auditing firewall rules).
+* **Safe Simulation & Log Fixtures (`simulator.py` + `watcher.py`):** Evaluates detection logic against synthetic events and `data/sample_auth.log` without touching personal files or performing invasive tracking.
+* **Offline-First Resilience:** Uses deterministic rule-based persona responses by default so the assistant works out-of-the-box without external network dependencies.
 
 ---
 
-## 🎯 Outcome & Preview
+## Directory Guide & Workflow
 
-*(Add an application screenshot or terminal preview here once the MVP runs)*
+Each directory in this repository isolates a specific responsibility so you can extend assets, logs, core logic, or UI independently without breaking other parts of the project:
 
 ```text
-[STATUS: OVERPROTECTIVE | ALERT SCORE: 82/100]
-Event Detected : Repeated SSH failed login attempts (5x from 192.168.1.45)
-Assistant      : "Someone tried to break into your system without permission again... Don't worry, I've already flagged their IP. Block the source or enable fail2ban right now!"
+yandere-security-assistant/
+├── .env.example              # Safe template for optional environment variables
+├── .gitignore                # Blocks .env, venv/, __pycache__, and runtime logs from Git
+├── README.md                 # Project case study, directory guide, and usage docs
+├── requirements.txt          # Minimal Python dependencies (python-dotenv, Pillow)
+├── assets/
+│   └── sprites/              # Character expression PNGs (calm.png, alert.png, overprotective.png)
+├── data/
+│   └── sample_auth.log       # Sample authentication, firewall, and file-integrity log lines
+├── src/
+│   ├── main.py               # Entry point that initializes the Tkinter root window
+│   ├── simulator.py          # Synthetic security event definitions and random event generator
+│   ├── watcher.py            # Regex-based log parser converting log lines into SecurityEvent objects
+│   ├── state_engine.py       # Threat score (0-100), state thresholds, cooldowns, and recovery logic
+│   ├── persona_ai.py         # Character dialogue generator with offline rule-based fallback
+│   └── ui.py                 # Desktop GUI layout, controls, progress bar, and view refresh logic
+└── tests/
+    └── test_state_engine.py  # Automated unit tests for scoring and state escalation  

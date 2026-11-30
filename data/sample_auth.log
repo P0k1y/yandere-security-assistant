@@ -4,3 +4,7 @@ Nov 28 10:04:20 workstation sshd[1044]: Failed password for invalid user admin f
 Nov 28 10:04:22 workstation sshd[1044]: Failed password for invalid user root from 192.168.1.45 port 44125 ssh2
 Nov 28 10:05:01 workstation firewall[882]: Port scan detected on ports 22, 80, 443, 8080 from 10.0.0.99
 Nov 28 10:07:33 workstation integrity[910]: Config file /etc/ssh/sshd_config hash mismatch detected
+Nov 30 08:10:01 host sshd[4521]: Failed password for invalid user root from 192.168.10.25 port 22 ssh2
+Nov 30 08:10:03 host sshd[4521]: Failed password for invalid user admin from 192.168.10.25 port 22 ssh2
+Nov 30 08:10:01 host sshd[4521]: Failed password for invalid user root from 192.168.10.25 port 22 ssh2
+Nov 30 08:10:03 host sshd[4521]: Failed password for invalid user admin from 192.168.10.25 port 22 ssh2
